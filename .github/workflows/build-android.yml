@@ -1,0 +1,97 @@
+# Android 版を作る。
+# - APK：実機にそのまま入れて試せる
+# - AAB：Google Play に提出する形式（署名鍵の Secrets を登録したときだけ Google Play に出せる）
+#
+# いつ動くか：main に push したとき／Actions 画面の「Run workflow」／v0.1.0 のようなタグを push したとき
+# できたファイル：実行結果ページ下部の「Artifacts」からダウンロード（30日間）
+#
+# 必要な Secrets（README の「Android の署名鍵」を参照。なくてもデバッグ鍵で APK は作れる）
+#   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / （任意）ANDROID_KEY_PASSWORD
+name: Build Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+# ランキングのサーバーと連絡先（任意）。Settings → Secrets and variables → Actions → Variables に登録する
+env:
+  EXPO_PUBLIC_RANKING_URL: ${{ vars.EXPO_PUBLIC_RANKING_URL }}
+  EXPO_PUBLIC_CONTACT: ${{ vars.EXPO_PUBLIC_CONTACT }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and test
+        run: |
+          npm run typecheck
+          npm test
+
+      # Google Play には毎回、前回より大きい通し番号で出す必要がある。Actions の実行番号を使う
+      - name: Decide version code
+        run: echo "ANDROID_VERSION_CODE=$(( ${{ github.run_number }} + ${{ vars.VERSION_CODE_OFFSET || 0 }} ))" >> "$GITHUB_ENV"
+
+      - name: Restore signing key
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      # android フォルダは毎回 app.json から自動生成する（手で編集しない）
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+
+      - name: Build APK and AAB
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          NODE_ENV: production
+        run: ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Rename outputs
+        run: |
+          mkdir -p out
+          SUFFIX="v${ANDROID_VERSION_CODE}"
+          if [ -z "$KEYSTORE_BASE64" ]; then SUFFIX="${SUFFIX}-debugsigned"; fi
+          cp android/app/build/outputs/apk/release/app-release.apk "out/kikiwake-${SUFFIX}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/kikiwake-${SUFFIX}.aab"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kikiwake-android-${{ env.ANDROID_VERSION_CODE }}
+          path: out/
+          retention-days: 30
