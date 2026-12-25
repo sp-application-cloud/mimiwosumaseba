@@ -1,0 +1,11 @@
+{
+  "red": {"voice": "mei", "alpha": 0.54, "halftone": -4.5, "rate": 1.0, "intonation": 1.1},
+  "green": {"voice": "mei", "alpha": 0.6, "halftone": -9, "rate": 0.95, "intonation": 1.0},
+  "blue": {"voice": "m001", "alpha": 0.55, "halftone": 0.5, "rate": 1.05, "intonation": 1.2, "presence": 6},
+  "yellow": {"voice": "m001", "alpha": 0.51, "halftone": 7.5, "rate": 1.15, "intonation": 1.5, "presence": 6},
+  "staffF": {"voice": "mei", "alpha": 0.53, "halftone": -1.5, "rate": 1.0, "intonation": 1.0, "speaker": true},
+  "staffM": {"voice": "m001", "alpha": 0.57, "halftone": -2.5, "rate": 1.05, "intonation": 1.0, "speaker": true},
+  "child": {"voice": "mei", "alpha": 0.45, "halftone": 4, "rate": 1.02, "intonation": 1.4},
+  "grandma": {"voice": "mei", "alpha": 0.62, "halftone": -7, "rate": 0.8, "intonation": 0.9, "tremolo": 0.35},
+  "grandpa": {"voice": "m001", "alpha": 0.6, "halftone": -1, "rate": 0.85, "intonation": 1.0, "tremolo": 0.35, "presence": 5}
+}

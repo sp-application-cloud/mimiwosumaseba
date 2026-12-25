@@ -1,0 +1,9 @@
+# Cloudflare Workers の設定。手順は server/README.md
+name = "kikiwake-ranking"
+main = "worker.ts"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kikiwake-ranking"
+database_id = "ここに wrangler d1 create で表示された ID を入れる"
