@@ -1,0 +1,9 @@
+{
+  "title": "耳をすませば（仮）",
+  "shortTitle": "耳をすませば（仮）",
+  "homeScreenName": "耳をすませば仮",
+  "tagline": "重なる音の中から、ひとつを聞きとる。",
+  "description": "いくつもの声や音の中から、指定された音だけを聞きとって答える音声ゲーム。",
+  "slug": "kikiwake",
+  "backgroundColor": "#10201f"
+}
